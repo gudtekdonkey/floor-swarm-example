@@ -3,7 +3,7 @@ import type { Book } from "./book.ts";
 import { bestBidPriceX64V2, dexLiquidityV2, nextBuyPriceX64, stackViewV2 } from "./display.ts";
 import type { LaunchStageV2 } from "./display.ts";
 import { FEE_LEGS, LEG_BACKING, LEG_FLOOR, LEG_HOLDER, LEG_PLATFORM, LEG_TEAM, feeTotal } from "./fees.ts";
-import { creatorLegsV2, platformLegsV2, splitMembersV2 } from "./team.ts";
+import { creatorLegsOgV2, platformLegsOgV2, splitMembersV2 } from "./team.ts";
 import { bookBuy, bookSell } from "./trade.ts";
 import type { BookBuy, BookSell } from "./trade.ts";
 import { U64_MAX, U128_MAX } from "./wide.ts";
@@ -105,6 +105,8 @@ export interface FeePartsV2 {
 export interface FeePartsOpts {
     traderRefs?: readonly boolean[];
     creatorRefs?: readonly boolean[];
+    traderOg?: readonly boolean[];
+    creatorOg?: readonly boolean[];
     slotWeights?: readonly number[];
 }
 export function feePartsV2(fees: readonly bigint[], opts: FeePartsOpts = {}): FeePartsV2 {
@@ -113,8 +115,8 @@ export function feePartsV2(fees: readonly bigint[], opts: FeePartsOpts = {}): Fe
     const none = [false, false, false];
     const team = fees[LEG_TEAM];
     const platform = fees[LEG_PLATFORM];
-    const [teamCreatorRefs, teamRest] = creatorLegsV2(team, opts.creatorRefs ?? none);
-    const [platformTraderRefs, platformBucket] = platformLegsV2(platform, opts.traderRefs ?? none);
+    const [teamCreatorRefs, teamRest] = creatorLegsOgV2(team, opts.creatorRefs ?? none, opts.creatorOg ?? none);
+    const [platformTraderRefs, platformBucket] = platformLegsOgV2(platform, opts.traderRefs ?? none, opts.traderOg ?? none);
     const w = opts.slotWeights;
     const split = w !== undefined && w.some((x) => x !== 0);
     const [teamMembers, teamDust] = split ? splitMembersV2(teamRest, w) : [Array(w?.length ?? 10).fill(0n) as bigint[], 0n];

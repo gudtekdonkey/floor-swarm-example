@@ -1,7 +1,7 @@
 import { hex } from "../../codec.ts";
 import { EVENT_IX_TAG_LE, eventDiscriminator } from "../instruction.ts";
-import { Reader } from "./borsh.ts";
-type B = "pubkey" | "bool" | "u8" | "u16" | "u32" | "u64" | "i64" | "u128" | `bytes:${number}` | `u64[${number}]` | `pubkey[${number}]`;
+import { Reader, Writer } from "./borsh.ts";
+type B = "pubkey" | "bool" | "u8" | "u16" | "u32" | "u64" | "i64" | "u128" | `bytes:${number}` | `u64[${number}]` | `u128[${number}]` | `i64[${number}]` | `pubkey[${number}]`;
 type T = B | `${B}?`;
 const S = (...f: [
     string,
@@ -30,6 +30,9 @@ export const EVENTS: Record<string, [
     TraderRefOpened: S(["trader", "pubkey"], ["quoteMint", "pubkey"], ["tiers", "pubkey[3]"]),
     TraderLinkOpened: S(["trader", "pubkey"], ["tiers", "pubkey[3]"]),
     TraderRefCleared: S(["trader", "pubkey"], ["records", "u16"]),
+    OgUserSet: S(["referrer", "pubkey"], ["from", "i64"], ["until", "i64"], ["count", "u16"]),
+    OgUserRevoked: S(["referrer", "pubkey"], ["until", "i64"], ["count", "u16"]),
+    OgSynced: S(["referrer", "pubkey"], ["records", "u16"]),
     CreatorBuyUnlocked: S(["launch", "pubkey"], ["creator", "pubkey"], ["tokens", "u64"], ["members", "u64[10]?"], ["paid", "u64?"]),
     RefOwedOpened: S(["referrer", "pubkey"], ["quoteMint", "pubkey"]),
     RefsRolled: S(["quoteMint", "pubkey"], ["traderRefs", "u16"], ["amount", "u64"]),
@@ -57,6 +60,22 @@ export const EVENTS: Record<string, [
     GenesisListRootSet: S(["signer", "pubkey"], ["oldRoot", "bytes:32"], ["newRoot", "bytes:32"]),
     BurnsSynced: S(["launch", "pubkey"], ["incinerated", "u64"], ["supply", "u64"], ["sOut", "u64"], ["floorAfterX64", "u128"], ["slot", "u64"]),
     TokensBurned: S(["launch", "pubkey"], ["wallet", "pubkey"], ["role", "u8"], ["place", "u8"], ["fromTeamBuy", "u64"], ["fromWallet", "u64"], ["balanceBefore", "u64"], ["owedAfter", "u64"], ["split", "u64[10]"], ["supply", "u64"], ["sOut", "u64"], ["floorAfterX64", "u128"], ["slot", "u64"], ["fromShareBought", "u64?"]),
+    DealFeePaid: S(["launch", "pubkey"], ["place", "u8"], ["member", "pubkey"], ["owed", "u64"], ["fee", "u64"], ["agencyPart", "u64"]),
+    PlatformCredited: S(["launch", "pubkey"], ["payer", "pubkey"], ["quoteMint", "pubkey"], ["amount", "u64"], ["memo", "bytes:32"]),
+    TeamSlotDealFee: S(["launch", "pubkey"], ["index", "u8"], ["key", "bytes:32"], ["dealFeeBps", "u16"]),
+    TeamSlotAgency: S(["launch", "pubkey"], ["index", "u8"], ["key", "bytes:32"], ["agency", "pubkey"], ["agencyBps", "u16"]),
+    DealFeeCapSet: S(["capBps", "u16"]),
+    DealEscrowOpened: S(["launch", "pubkey"], ["escrow", "pubkey"], ["launcher", "pubkey"], ["kol", "pubkey"], ["ref32", "bytes:32"], ["assetMint", "pubkey"], ["kind", "u8"], ["n", "u8"], ["targets", "u128[8]"], ["amounts", "u64[8]"], ["total", "u64"], ["expiry", "i64"]),
+    DealEscrowArmed: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["step", "u8"], ["marketCap", "u128"], ["armedAt", "i64"], ["armedSlot", "u64"]),
+    DealEscrowReleased: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["step", "u8"], ["kol", "pubkey"], ["amount", "u64"], ["fee", "u64"], ["marketCap", "u128"]),
+    DealEscrowRefunded: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["launcher", "pubkey"], ["amount", "u64"]),
+    DealEscrowCancelAgreed: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["by", "pubkey"], ["party", "u8"], ["agreed", "u8"]),
+    DealEscrowCancelled: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["launcher", "pubkey"], ["amount", "u64"]),
+    RefVolumeOpened: S(["launch", "pubkey"], ["referrer", "pubkey"]),
+    DealEscrowTermsV3: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["kinds", "bytes:8"], ["proofMask", "u8"], ["agency", "pubkey"], ["agencyBps", "u16"], ["volAtLock", "u128"]),
+    DealEscrowSplit: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["step", "u8"], ["kind", "u8"], ["kol", "pubkey"], ["kolPart", "u64"], ["agency", "pubkey"], ["agencyPart", "u64"], ["tiers", "pubkey[3]"], ["refs", "u64[3]"], ["feeRest", "u64"]),
+    DealEscrowProofSubmitted: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["step", "u8"], ["proofHash", "bytes:32"], ["state", "u8"], ["windowEnds", "i64"]),
+    DealEscrowProofObjected: S(["launch", "pubkey"], ["escrow", "pubkey"], ["ref32", "bytes:32"], ["step", "u8"]),
     GenesisPublicStarted: S(["signer", "pubkey"], ["at", "i64"]),
     GenesisEndSet: S(["signer", "pubkey"], ["oldEndsAt", "i64"], ["newEndsAt", "i64"]),
 };
@@ -90,6 +109,10 @@ function readField(r: Reader, t: B): unknown {
         return r.bytes(n);
     if (m[1] === "u64")
         return Array.from({ length: n }, () => r.u64());
+    if (m[1] === "u128")
+        return Array.from({ length: n }, () => r.u128());
+    if (m[1] === "i64")
+        return Array.from({ length: n }, () => r.i64());
     return Array.from({ length: n }, () => r.pubkey());
 }
 export interface FloorEvent {
@@ -125,4 +148,43 @@ export function decodeEventCpi(ixData: Uint8Array): FloorEvent | null {
     if (ixData.length < 16 || hex(ixData.slice(0, 8)) !== hex(EVENT_IX_TAG_LE))
         return null;
     return decodeEventData(ixData.slice(8));
+}
+function writeField(w: Writer, t: B, v: any): void {
+    const m = /^(\w+)[:[](\d+)\]?$/.exec(t);
+    if (m && !["u8", "u16", "u32", "u64", "u128"].includes(t)) {
+        const n = Number(m[2]);
+        if (v.length !== n)
+            throw new RangeError(`${t}: ${v.length} values`);
+        if (m[1] === "bytes")
+            w.bytes(v);
+        else
+            for (const x of v)
+                writeField(w, m[1] as B, x);
+        return;
+    }
+    if (t === "i64")
+        w.uint(BigInt.asUintN(64, v), 8);
+    else
+        (w as any)[t](v);
+}
+export function encodeFloorEventData(e: FloorEvent): Uint8Array {
+    const sch = EVENTS[e.name];
+    if (!sch)
+        throw new RangeError(`not a floor_amm event: ${e.name}`);
+    const w = new Writer().bytes(eventDiscriminator(e.name));
+    let ended = false;
+    for (const [f, t] of sch) {
+        const v = e.fields[f];
+        if (t.endsWith("?")) {
+            if (ended || v === null || v === undefined)
+                ended = true;
+            else
+                writeField(w, t.slice(0, -1) as B, v);
+            continue;
+        }
+        if (ended)
+            throw new RangeError(`${e.name}: a required field ${f} after an absent appended one`);
+        writeField(w, t as B, v);
+    }
+    return w.done();
 }

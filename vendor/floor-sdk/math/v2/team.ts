@@ -1,12 +1,15 @@
 import { fail } from "../index.ts";
 import { creatorLegs, platformLegs } from "./fees.ts";
 import { U64_MAX, U128_MAX } from "./wide.ts";
+import { DEAL_FEE_CAP_MAX_BPS } from "./escrow.ts";
 export const MAX_MEMBERS = 10;
 export const WEIGHT_ONE = 1000000000n;
 export const CREATOR_BUY_LOCK_SECS = 86400n;
-export { CREATOR_REF_BPS, TRADER_REF_BPS } from "./fees.ts";
+export { CREATOR_REF_BPS, CREATOR_REF_OG_BPS, OG_MAX, OG_WINDOW_SECS, TRADER_REF_BPS, TRADER_REF_OG_BPS, ogLaunch, ogLive, ogUntil, tierBps, } from "./fees.ts";
 export { platformLegs as platformLegsV2, creatorLegs as creatorLegsV2 } from "./fees.ts";
+export { platformLegsOg as platformLegsOgV2, creatorLegsOg as creatorLegsOgV2 } from "./fees.ts";
 const u128 = (x: bigint): bigint => (x < 0n || x > U128_MAX ? fail("Overflow") : x);
+const dealPart = (leg: bigint, bps: number): bigint => (bps === 0 || leg === 0n ? 0n : (leg * BigInt(bps)) / 10000n);
 const members = (n: number, what: string): void => {
     if (n !== MAX_MEMBERS)
         throw new RangeError(`${what}: ${n} entries, want ${MAX_MEMBERS}`);
@@ -67,4 +70,32 @@ export function splitTeamBuyV2(tokens: bigint, w: readonly number[], createdAt: 
     if (now < due)
         fail("NotDue");
     return splitReleaseV2(tokens, w);
+}
+export function dealFee(owed: bigint, bps: number): {
+    fee: bigint;
+    rest: bigint;
+} {
+    if (bps > DEAL_FEE_CAP_MAX_BPS)
+        fail("VaultShareOutOfRange");
+    const fee = dealPart(u128(owed), bps);
+    return { fee, rest: owed - fee };
+}
+export function dealFeeDebit(spent: bigint, bps: number): bigint {
+    if (bps > DEAL_FEE_CAP_MAX_BPS)
+        fail("VaultShareOutOfRange");
+    u128(spent);
+    if (bps === 0)
+        return spent;
+    const net = (x: bigint): bigint => x - dealPart(x, bps);
+    const target = u128(spent + 1n);
+    let x = u128((target * 10000n) / BigInt(10000 - bps));
+    while (x > 0n && net(x - 1n) >= target)
+        x -= 1n;
+    while (net(x) < target)
+        x = u128(x + 1n);
+    return x - 1n;
+}
+export function seatNet(owed: bigint, dealFeeBps: number, agencyBps: number): bigint {
+    const { rest } = dealFee(owed, dealFeeBps);
+    return rest - dealPart(rest, agencyBps);
 }

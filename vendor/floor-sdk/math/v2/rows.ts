@@ -237,6 +237,22 @@ export function wagmiAt(thetaBps: number): Row | null {
 export function wagmi(): Row {
     return wagmiAt(WAGMI_THETA_BPS)!;
 }
+export const WAGMI70_ID = 7;
+export const WAGMI70_PHI_BPS = 7000;
+export const STEP_WAGMI70_X100 = 111;
+export const WAGMI70_THETA_BPS = 6092;
+export const WAGMI70_END_USD = 413510000n;
+export function wagmi70(): Row {
+    return {
+        ...wagmiBase(),
+        id: WAGMI70_ID,
+        name: "wagmi-70",
+        phiBps: WAGMI70_PHI_BPS,
+        climbStepX100: STEP_WAGMI70_X100,
+        thetaBps: WAGMI70_THETA_BPS,
+        stacks: [st(WAGMI70_END_USD, WAGMI_SPEC_MILESTONES[0])],
+    };
+}
 export const FLOOR_GENESIS_PHI_BPS = 5000;
 export function floorGenesis(): Row {
     const phiBps = FLOOR_GENESIS_PHI_BPS;

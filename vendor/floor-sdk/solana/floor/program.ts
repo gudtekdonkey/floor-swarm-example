@@ -23,6 +23,8 @@ export const traderRefPda = (trader: string, quoteMint: string, p = FLOOR_AMM_PR
 export const traderLinkPda = (wallet: string, p = FLOOR_AMM_PROGRAM_ID): Pda => findProgramAddress(["trader_link", k(wallet)], p);
 export const unwrapPda = (wallet: string, p = FLOOR_AMM_PROGRAM_ID): Pda => findProgramAddress(["unwrap", k(wallet)], p);
 export const refOwedPda = (referrer: string, quoteMint: string, p = FLOOR_AMM_PROGRAM_ID): Pda => findProgramAddress(["ref_owed", k(referrer), k(quoteMint)], p);
+export const ogUserPda = (referrer: string, p = FLOOR_AMM_PROGRAM_ID): Pda => findProgramAddress(["og_user", k(referrer)], p);
+export const ogCountPda = (p = FLOOR_AMM_PROGRAM_ID): Pda => findProgramAddress(["og_count"], p);
 export const genesisRaisePda = (p = FLOOR_AMM_PROGRAM_ID): Pda => findProgramAddress(["genesis_raise"], p);
 export const genesisAllocPda = (wallet: string, p = FLOOR_AMM_PROGRAM_ID): Pda => findProgramAddress(["genesis_alloc", k(wallet)], p);
 export const genesisConvertBandPda = (p = FLOOR_AMM_PROGRAM_ID): Pda => findProgramAddress(["genesis_convert_band"], p);

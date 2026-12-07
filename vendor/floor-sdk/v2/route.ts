@@ -307,6 +307,7 @@ export function routeTradeAccountsV2(trader: string, pool: PoolV2, quoteTokenPro
         traderRef,
         escrow: traderRef ? traderRefEscrow(traderRef, pool.quote, quoteTokenProgram) : null,
         user: pool.linked ? trader : null,
+        refVolumeBook: traderRef ? true : undefined,
     };
 }
 export function routeInstructionsV2(p: RouteInstructionsParamsV2): Instruction[] {

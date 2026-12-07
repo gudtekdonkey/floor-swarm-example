@@ -134,6 +134,21 @@ export interface SolTraderRefClearedFields {
     trader: string;
     records: number;
 }
+export interface SolOgUserSetFields {
+    referrer: string;
+    from: bigint;
+    until: bigint;
+    count: number;
+}
+export interface SolOgUserRevokedFields {
+    referrer: string;
+    until: bigint;
+    count: number;
+}
+export interface SolOgSyncedFields {
+    referrer: string;
+    records: number;
+}
 export interface SolCreatorBuyUnlockedFields {
     launch: string;
     creator: string;
@@ -324,6 +339,135 @@ export interface SolTokensBurnedFields {
     slot: bigint;
     fromShareBought: bigint | null;
 }
+export interface SolDealFeePaidFields {
+    launch: string;
+    place: number;
+    member: string;
+    owed: bigint;
+    fee: bigint;
+    agencyPart: bigint;
+}
+export interface SolPlatformCreditedFields {
+    launch: string;
+    payer: string;
+    quoteMint: string;
+    amount: bigint;
+    memo: Uint8Array;
+}
+export interface SolTeamSlotDealFeeFields {
+    launch: string;
+    index: number;
+    key: Uint8Array;
+    dealFeeBps: number;
+}
+export interface SolTeamSlotAgencyFields {
+    launch: string;
+    index: number;
+    key: Uint8Array;
+    agency: string;
+    agencyBps: number;
+}
+export interface SolDealFeeCapSetFields {
+    capBps: number;
+}
+export interface SolDealEscrowOpenedFields {
+    launch: string;
+    escrow: string;
+    launcher: string;
+    kol: string;
+    ref32: Uint8Array;
+    assetMint: string;
+    kind: number;
+    n: number;
+    targets: bigint[];
+    amounts: bigint[];
+    total: bigint;
+    expiry: bigint;
+}
+export interface SolDealEscrowArmedFields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    step: number;
+    marketCap: bigint;
+    armedAt: bigint;
+    armedSlot: bigint;
+}
+export interface SolDealEscrowReleasedFields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    step: number;
+    kol: string;
+    amount: bigint;
+    fee: bigint;
+    marketCap: bigint;
+}
+export interface SolDealEscrowRefundedFields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    launcher: string;
+    amount: bigint;
+}
+export interface SolDealEscrowCancelAgreedFields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    by: string;
+    party: number;
+    agreed: number;
+}
+export interface SolDealEscrowCancelledFields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    launcher: string;
+    amount: bigint;
+}
+export interface SolRefVolumeOpenedFields {
+    launch: string;
+    referrer: string;
+}
+export interface SolDealEscrowTermsV3Fields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    kinds: Uint8Array;
+    proofMask: number;
+    agency: string;
+    agencyBps: number;
+    volAtLock: bigint;
+}
+export interface SolDealEscrowSplitFields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    step: number;
+    kind: number;
+    kol: string;
+    kolPart: bigint;
+    agency: string;
+    agencyPart: bigint;
+    tiers: string[];
+    refs: bigint[];
+    feeRest: bigint;
+}
+export interface SolDealEscrowProofSubmittedFields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    step: number;
+    proofHash: Uint8Array;
+    state: number;
+    windowEnds: bigint;
+}
+export interface SolDealEscrowProofObjectedFields {
+    launch: string;
+    escrow: string;
+    ref32: Uint8Array;
+    step: number;
+}
 export interface SolGenesisPublicStartedFields {
     signer: string;
     at: bigint;
@@ -410,6 +554,14 @@ export interface SolDeadSyncedFields {
     deadTokens: bigint;
     sCirc: bigint;
 }
+export interface SolRefSlicesFields {
+    launch: string;
+    trader: string;
+    traderParts: bigint[];
+    creatorParts: bigint[];
+    og: number;
+    refWallet: string | null;
+}
 export interface SolGenesisRaiseBoughtFields {
     launch: string;
     trader: string;
@@ -456,6 +608,9 @@ export type SolanaEventMap = {
     TraderRefOpened: SolTraderRefOpenedFields;
     TraderLinkOpened: SolTraderLinkOpenedFields;
     TraderRefCleared: SolTraderRefClearedFields;
+    OgUserSet: SolOgUserSetFields;
+    OgUserRevoked: SolOgUserRevokedFields;
+    OgSynced: SolOgSyncedFields;
     CreatorBuyUnlocked: SolCreatorBuyUnlockedFields;
     RefOwedOpened: SolRefOwedOpenedFields;
     RefsRolled: SolRefsRolledFields;
@@ -483,6 +638,22 @@ export type SolanaEventMap = {
     GenesisListRootSet: SolGenesisListRootSetFields;
     BurnsSynced: SolBurnsSyncedFields;
     TokensBurned: SolTokensBurnedFields;
+    DealFeePaid: SolDealFeePaidFields;
+    PlatformCredited: SolPlatformCreditedFields;
+    TeamSlotDealFee: SolTeamSlotDealFeeFields;
+    TeamSlotAgency: SolTeamSlotAgencyFields;
+    DealFeeCapSet: SolDealFeeCapSetFields;
+    DealEscrowOpened: SolDealEscrowOpenedFields;
+    DealEscrowArmed: SolDealEscrowArmedFields;
+    DealEscrowReleased: SolDealEscrowReleasedFields;
+    DealEscrowRefunded: SolDealEscrowRefundedFields;
+    DealEscrowCancelAgreed: SolDealEscrowCancelAgreedFields;
+    DealEscrowCancelled: SolDealEscrowCancelledFields;
+    RefVolumeOpened: SolRefVolumeOpenedFields;
+    DealEscrowTermsV3: SolDealEscrowTermsV3Fields;
+    DealEscrowSplit: SolDealEscrowSplitFields;
+    DealEscrowProofSubmitted: SolDealEscrowProofSubmittedFields;
+    DealEscrowProofObjected: SolDealEscrowProofObjectedFields;
     GenesisPublicStarted: SolGenesisPublicStartedFields;
     GenesisEndSet: SolGenesisEndSetFields;
     LaunchCreatedV2: SolLaunchCreatedV2Fields;
@@ -491,6 +662,7 @@ export type SolanaEventMap = {
     HolderPositionClosed: SolHolderPositionClosedFields;
     HolderIndexRolled: SolHolderIndexRolledFields;
     DeadSynced: SolDeadSyncedFields;
+    RefSlices: SolRefSlicesFields;
     GenesisRaiseBought: SolGenesisRaiseBoughtFields;
 };
 export type SolanaEvent = {
@@ -542,6 +714,14 @@ export interface EvmDeadSyncedFields {
     deadTokens: bigint;
     sCirc: bigint;
 }
+export interface EvmHolderMovedFields {
+    launchId: bigint;
+    from: string;
+    to: string;
+    value: bigint;
+    fromBalance: bigint;
+    toBalance: bigint;
+}
 export interface EvmBackingCreditedFields {
     launchId: bigint;
     donor: string;
@@ -564,8 +744,119 @@ export interface EvmTokensBurnedV2Fields {
     floorAfterX64: bigint;
     fromShareBought: bigint;
 }
+export interface EvmRefSlicesFields {
+    launchId: bigint;
+    trader: string;
+    traderParts: bigint[];
+    creatorParts: bigint[];
+    og: bigint;
+    refWallet: string | null;
+}
+export interface EvmOgUserSetFields {
+    referrer: string;
+    from: bigint;
+    until: bigint;
+    count: bigint;
+}
+export interface EvmOgUserRevokedFields {
+    referrer: string;
+    until: bigint;
+    count: bigint;
+}
 export interface EvmOptedInFields {
     a: string;
+}
+export interface EvmAgencyDealArmedFields {
+    launchId: bigint;
+    deal: string;
+    step: bigint;
+    value: bigint;
+    armedAt: bigint;
+}
+export interface EvmAgencyDealCancelFields {
+    launchId: bigint;
+    deal: string;
+    by: bigint;
+    agreed: bigint;
+}
+export interface EvmAgencyDealEndedFields {
+    launchId: bigint;
+    deal: string;
+    end: bigint;
+    back: bigint;
+}
+export interface EvmAgencyDealLeftFields {
+    launchId: bigint;
+    deal: string;
+    place: bigint;
+    kol: string;
+    kolBps: bigint[];
+}
+export interface EvmAgencyDealOpenedFields {
+    launchId: bigint;
+    deal: string;
+    launcher: string;
+    agency: string;
+    ref32: string;
+    asset: string;
+    isToken: boolean;
+    n: bigint;
+    targets: bigint[];
+    amounts: bigint[];
+    total: bigint;
+    expiry: bigint;
+}
+export interface EvmAgencyDealPaidFields {
+    launchId: bigint;
+    deal: string;
+    place: bigint;
+    payee: string;
+    amount: bigint;
+    owed: boolean;
+}
+export interface EvmAgencyDealProofFields {
+    launchId: bigint;
+    deal: string;
+    step: bigint;
+    state: bigint;
+    by: string;
+    proofHash: string;
+    ends: bigint;
+}
+export interface EvmAgencyDealReleasedFields {
+    launchId: bigint;
+    deal: string;
+    step: bigint;
+    kind: bigint;
+    amount: bigint;
+    fee: bigint;
+    tiers: string[];
+    refs: bigint[];
+    feeRest: bigint;
+    agencyTotal: bigint;
+    parts: bigint[];
+    dust: bigint;
+    value: bigint;
+}
+export interface EvmAgencyDealRosterFields {
+    launchId: bigint;
+    deal: string;
+    nKols: bigint;
+    kols: string[];
+    kolBps: bigint[];
+    requiredMask: bigint;
+    lockedAt: bigint;
+    volAtLock: bigint;
+}
+export interface EvmAgencyDealTermsFields {
+    launchId: bigint;
+    deal: string;
+    kinds: bigint[];
+    proofMask: bigint;
+    agencyBps: bigint;
+    feeBps: bigint;
+    requiredHash: string;
+    nRequired: bigint;
 }
 export interface EvmClaimSkippedFields {
     wallet: string;
@@ -599,6 +890,109 @@ export interface EvmCreatorBuyUnlockedFields {
     tokens: bigint;
     members: bigint[];
     paid: bigint;
+}
+export interface EvmDealEscrowArmedFields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    step: bigint;
+    marketCap: bigint;
+    armedAt: bigint;
+    armedBlock: bigint;
+}
+export interface EvmDealEscrowCancelAgreedFields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    by: string;
+    party: bigint;
+    agreed: bigint;
+}
+export interface EvmDealEscrowCancelledFields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    launcher: string;
+    amount: bigint;
+}
+export interface EvmDealEscrowOpenedFields {
+    launchId: bigint;
+    escrow: string;
+    launcher: string;
+    kol: string;
+    ref32: string;
+    asset: string;
+    isToken: boolean;
+    targets: bigint[];
+    amounts: bigint[];
+    total: bigint;
+    expiry: bigint;
+}
+export interface EvmDealEscrowProofObjectedFields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    step: bigint;
+}
+export interface EvmDealEscrowProofSubmittedFields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    step: bigint;
+    proofHash: string;
+    state: bigint;
+    windowEnds: bigint;
+}
+export interface EvmDealEscrowRefundedFields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    launcher: string;
+    amount: bigint;
+}
+export interface EvmDealEscrowReleasedFields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    step: bigint;
+    kol: string;
+    amount: bigint;
+    fee: bigint;
+    marketCap: bigint;
+}
+export interface EvmDealEscrowSplitFields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    step: bigint;
+    kind: bigint;
+    kol: string;
+    kolPart: bigint;
+    agency: string;
+    agencyPart: bigint;
+    tiers: string[];
+    refs: bigint[];
+    feeRest: bigint;
+}
+export interface EvmDealEscrowTermsV3Fields {
+    launchId: bigint;
+    escrow: string;
+    ref32: string;
+    kinds: bigint[];
+    proofMask: bigint;
+    agency: string;
+    agencyBps: bigint;
+    volAtLock: bigint;
+}
+export interface EvmDealFeeCapSetFields {
+    capBps: bigint;
+}
+export interface EvmDealFeePaidFields {
+    launchId: bigint;
+    place: bigint;
+    member: string;
+    owed: bigint;
+    fee: bigint;
 }
 export interface EvmGraduatedFields {
     launchId: bigint;
@@ -649,6 +1043,101 @@ export interface EvmMetadataBaseSetFields {
 export interface EvmNativeCreateFeeSetFields {
     fee: bigint;
 }
+export interface EvmOfficeBuyFields {
+    officeId: string;
+    buyer: string;
+    launchId: bigint;
+    gross: bigint;
+    tokens: bigint;
+    refund: bigint;
+}
+export interface EvmOfficeControllerProposedFields {
+    officeId: string;
+    member: string;
+}
+export interface EvmOfficeControllerSetFields {
+    officeId: string;
+    controller: string;
+}
+export interface EvmOfficeDepositFields {
+    officeId: string;
+    member: string;
+    amount: bigint;
+    units: bigint;
+    valueBefore: bigint;
+    unitsTotal: bigint;
+}
+export interface EvmOfficeMemberAddedFields {
+    officeId: string;
+    member: string;
+}
+export interface EvmOfficeMemberLeftFields {
+    officeId: string;
+    member: string;
+    byController: boolean;
+    units: bigint;
+    cashOut: bigint;
+    launchIds: bigint[];
+    tokensOut: bigint[];
+}
+export interface EvmOfficeMergeCancelledFields {
+    officeId: string;
+}
+export interface EvmOfficeMergeProposedFields {
+    officeId: string;
+    other: string;
+    newController: string;
+}
+export interface EvmOfficeMergeStartedFields {
+    officeId: string;
+    other: string;
+    newController: string;
+    unitsFrom: bigint;
+    valueFrom: bigint;
+    valueTo: bigint;
+    members: bigint;
+}
+export interface EvmOfficeMergeStepFields {
+    officeId: string;
+    other: string;
+    moved: bigint;
+    left: bigint;
+    unitsTo: bigint;
+}
+export interface EvmOfficeMergedFields {
+    officeId: string;
+    other: string;
+    newController: string;
+    unitsFrom: bigint;
+    unitsTo: bigint;
+    valueFrom: bigint;
+    valueTo: bigint;
+}
+export interface EvmOfficeOpenedFields {
+    officeId: string;
+    controller: string;
+    quote: string;
+}
+export interface EvmOfficePayoutOwedFields {
+    officeId: string;
+    member: string;
+    amount: bigint;
+}
+export interface EvmOfficeSellFields {
+    officeId: string;
+    seller: string;
+    buyer: string;
+    launchId: bigint;
+    tokens: bigint;
+    out: bigint;
+    unfilled: bigint;
+}
+export interface EvmOfficeShareSetFields {
+    officeId: string;
+    member: string;
+    shareBps: bigint;
+    shareSum: bigint;
+}
 export interface EvmPayoutClaimedFields {
     wallet: string;
     sender: string;
@@ -660,6 +1149,13 @@ export interface EvmPayoutOwedFields {
     wallet: string;
     quote: string;
     amount: bigint;
+}
+export interface EvmPlatformCreditedFields {
+    launchId: bigint;
+    payer: string;
+    quote: string;
+    amount: bigint;
+    memo: string;
 }
 export interface EvmPlatformWithdrawnFields {
     quote: string;
@@ -714,6 +1210,26 @@ export interface EvmTeamShareBoughtClaimedFields {
     launchId: bigint;
     wallet: string;
     tokens: bigint;
+}
+export interface EvmTeamSlotAgencyFields {
+    launchId: bigint;
+    index: bigint;
+    key: string;
+    agency: string;
+    agencyBps: bigint;
+}
+export interface EvmTeamSlotAgencyPaidFields {
+    launchId: bigint;
+    place: bigint;
+    member: string;
+    agency: string;
+    agencyPart: bigint;
+}
+export interface EvmTeamSlotDealFeeFields {
+    launchId: bigint;
+    index: bigint;
+    key: string;
+    dealFeeBps: bigint;
 }
 export interface EvmTeamSlotMemberFields {
     launchId: bigint;
@@ -804,13 +1320,39 @@ export type EvmEventMap = {
     Trade: EvmTradeFields;
     HolderIndexRolled: EvmHolderIndexRolledFields;
     DeadSynced: EvmDeadSyncedFields;
+    HolderMoved: EvmHolderMovedFields;
     BackingCredited: EvmBackingCreditedFields;
     TokensBurnedV2: EvmTokensBurnedV2Fields;
+    RefSlices: EvmRefSlicesFields;
+    OgUserSet: EvmOgUserSetFields;
+    OgUserRevoked: EvmOgUserRevokedFields;
     OptedIn: EvmOptedInFields;
+    AgencyDealArmed: EvmAgencyDealArmedFields;
+    AgencyDealCancel: EvmAgencyDealCancelFields;
+    AgencyDealEnded: EvmAgencyDealEndedFields;
+    AgencyDealLeft: EvmAgencyDealLeftFields;
+    AgencyDealOpened: EvmAgencyDealOpenedFields;
+    AgencyDealPaid: EvmAgencyDealPaidFields;
+    AgencyDealProof: EvmAgencyDealProofFields;
+    AgencyDealReleased: EvmAgencyDealReleasedFields;
+    AgencyDealRoster: EvmAgencyDealRosterFields;
+    AgencyDealTerms: EvmAgencyDealTermsFields;
     ClaimSkipped: EvmClaimSkippedFields;
     Claimed: EvmClaimedFields;
     ConfigWritten: EvmConfigWrittenFields;
     CreatorBuyUnlocked: EvmCreatorBuyUnlockedFields;
+    DealEscrowArmed: EvmDealEscrowArmedFields;
+    DealEscrowCancelAgreed: EvmDealEscrowCancelAgreedFields;
+    DealEscrowCancelled: EvmDealEscrowCancelledFields;
+    DealEscrowOpened: EvmDealEscrowOpenedFields;
+    DealEscrowProofObjected: EvmDealEscrowProofObjectedFields;
+    DealEscrowProofSubmitted: EvmDealEscrowProofSubmittedFields;
+    DealEscrowRefunded: EvmDealEscrowRefundedFields;
+    DealEscrowReleased: EvmDealEscrowReleasedFields;
+    DealEscrowSplit: EvmDealEscrowSplitFields;
+    DealEscrowTermsV3: EvmDealEscrowTermsV3Fields;
+    DealFeeCapSet: EvmDealFeeCapSetFields;
+    DealFeePaid: EvmDealFeePaidFields;
     Graduated: EvmGraduatedFields;
     HandleBound: EvmHandleBoundFields;
     HandleOwedMoved: EvmHandleOwedMovedFields;
@@ -818,8 +1360,24 @@ export type EvmEventMap = {
     LaunchCreated: EvmLaunchCreatedFields;
     MetadataBaseSet: EvmMetadataBaseSetFields;
     NativeCreateFeeSet: EvmNativeCreateFeeSetFields;
+    OfficeBuy: EvmOfficeBuyFields;
+    OfficeControllerProposed: EvmOfficeControllerProposedFields;
+    OfficeControllerSet: EvmOfficeControllerSetFields;
+    OfficeDeposit: EvmOfficeDepositFields;
+    OfficeMemberAdded: EvmOfficeMemberAddedFields;
+    OfficeMemberLeft: EvmOfficeMemberLeftFields;
+    OfficeMergeCancelled: EvmOfficeMergeCancelledFields;
+    OfficeMergeProposed: EvmOfficeMergeProposedFields;
+    OfficeMergeStarted: EvmOfficeMergeStartedFields;
+    OfficeMergeStep: EvmOfficeMergeStepFields;
+    OfficeMerged: EvmOfficeMergedFields;
+    OfficeOpened: EvmOfficeOpenedFields;
+    OfficePayoutOwed: EvmOfficePayoutOwedFields;
+    OfficeSell: EvmOfficeSellFields;
+    OfficeShareSet: EvmOfficeShareSetFields;
     PayoutClaimed: EvmPayoutClaimedFields;
     PayoutOwed: EvmPayoutOwedFields;
+    PlatformCredited: EvmPlatformCreditedFields;
     PlatformWithdrawn: EvmPlatformWithdrawnFields;
     PotsSwept: EvmPotsSweptFields;
     PresetWritten: EvmPresetWrittenFields;
@@ -829,6 +1387,9 @@ export type EvmEventMap = {
     TeamBuyClaimed: EvmTeamBuyClaimedFields;
     TeamShareBought: EvmTeamShareBoughtFields;
     TeamShareBoughtClaimed: EvmTeamShareBoughtClaimedFields;
+    TeamSlotAgency: EvmTeamSlotAgencyFields;
+    TeamSlotAgencyPaid: EvmTeamSlotAgencyPaidFields;
+    TeamSlotDealFee: EvmTeamSlotDealFeeFields;
     TeamSlotMember: EvmTeamSlotMemberFields;
     TeamSlotOpened: EvmTeamSlotOpenedFields;
     TradeV1: EvmTradeV1Fields;
@@ -847,4 +1408,4 @@ export type EvmEvent = {
         address?: string;
     };
 }[keyof EvmEventMap];
-export const SHARED_EVENT_NAMES = ["BackingCredited", "Claimed", "ConfigWritten", "CreatorBuyUnlocked", "DeadSynced", "Graduated", "HandleBound", "HolderIndexRolled", "HolderWithdrawn", "LaunchCreated", "MetadataBaseSet", "PlatformWithdrawn", "PotsSwept", "PresetWritten", "QuoteWritten", "TeamShareBought", "TeamSlotMember", "TeamSlotOpened", "Trade", "TraderRefCleared", "TraderRefOpened"] as const;
+export const SHARED_EVENT_NAMES = ["BackingCredited", "Claimed", "ConfigWritten", "CreatorBuyUnlocked", "DeadSynced", "DealEscrowArmed", "DealEscrowCancelAgreed", "DealEscrowCancelled", "DealEscrowOpened", "DealEscrowProofObjected", "DealEscrowProofSubmitted", "DealEscrowRefunded", "DealEscrowReleased", "DealEscrowSplit", "DealEscrowTermsV3", "DealFeeCapSet", "DealFeePaid", "Graduated", "HandleBound", "HolderIndexRolled", "HolderWithdrawn", "LaunchCreated", "MetadataBaseSet", "OgUserRevoked", "OgUserSet", "PlatformCredited", "PlatformWithdrawn", "PotsSwept", "PresetWritten", "QuoteWritten", "RefSlices", "TeamShareBought", "TeamSlotAgency", "TeamSlotDealFee", "TeamSlotMember", "TeamSlotOpened", "Trade", "TraderRefCleared", "TraderRefOpened"] as const;

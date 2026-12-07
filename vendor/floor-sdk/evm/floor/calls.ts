@@ -305,6 +305,18 @@ export function traderRefAuthDigest(p: {
     const d = keccak256(encodeAbi(["string", "uint256", "address", "address", "address[3]", "uint256"], ["floor.amm.traderRef.auth.v1", p.chainId, p.floorAmm, p.trader, [...p.tiers], p.deadline]));
     return { digest: bytesToHex(d), message: eip191(d) };
 }
+export function ogUserAuthDigest(p: {
+    chainId: bigint;
+    floorAmm: string;
+    referrer: string;
+    deadline: bigint;
+}): {
+    digest: string;
+    message: string;
+} {
+    const d = keccak256(encodeAbi(["string", "uint256", "address", "address", "uint256"], ["floor.amm.ogUser.auth.v1", p.chainId, p.floorAmm, p.referrer, p.deadline]));
+    return { digest: bytesToHex(d), message: eip191(d) };
+}
 export function bindHandleAuthDigest(p: {
     chainId: bigint;
     floorAmm: string;

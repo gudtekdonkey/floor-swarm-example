@@ -1,7 +1,7 @@
 import { R, RS, W, WS, instructionDiscriminator } from "../instruction.ts";
 import type { AccountMeta, Instruction } from "../instruction.ts";
 import { SYSTEM_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, WSOL_MINT, associatedTokenAddress } from "../pda.ts";
-import { FLOOR_AMM_PROGRAM_ID, GENESIS_USDC_MINT, INSTRUCTIONS_SYSVAR_ID, METADATA_PROGRAM_ID, configPda, floorEventAuthorityPda, genesisAllocPda, genesisConvertBandPda, genesisMigrationVaultPda, genesisRaisePda, genesisRaiseTokenVault, genesisVaultFloor, genesisVaultUsdc, launchPda, metadataPda, presetPda, quoteEntryPda, teamSlotPda, traderLinkPda, } from "./program.ts";
+import { FLOOR_AMM_PROGRAM_ID, GENESIS_USDC_MINT, INSTRUCTIONS_SYSVAR_ID, METADATA_PROGRAM_ID, configPda, floorEventAuthorityPda, genesisAllocPda, genesisConvertBandPda, genesisMigrationVaultPda, genesisRaisePda, genesisRaiseTokenVault, genesisVaultFloor, genesisVaultUsdc, launchPda, metadataPda, ogCountPda, ogUserPda, presetPda, quoteEntryPda, teamSlotPda, traderLinkPda, } from "./program.ts";
 import { Writer } from "./borsh.ts";
 import { CLAIM_BITS, CLAIM_KNOWN_MASKS, CLAIM_RESERVED, CLAIM_CREATOR, CLAIM_CREATOR_REF, CLAIM_TEAM_SLOT, CLAIM_TRADER_REF, CLAIM_RESERVED_HOLDER, CLAIM_EXTRA, CLAIM_TEAM_BUY, CLAIM_SHARE_BOUGHT } from "../../generated/index.ts";
 import { launchMintPda } from "./mint.ts";
@@ -32,6 +32,12 @@ export function transferAuthorityInstruction(p: {
     newAuthority: string;
 } & Ctx): Instruction {
     return ix("transfer_authority", [RS(p.authority), W(p.config)], (w) => w.pubkey(p.newAuthority), p);
+}
+export function relayBookInstruction(p: {
+    payer: string;
+    launch: string;
+} & Ctx): Instruction {
+    return { programAddress: pid(p), accounts: [RS(p.payer), W(p.launch)], data: new Writer().bytes(instructionDiscriminator("relay_book")).done() };
 }
 export function acceptAuthorityInstruction(p: {
     signer: string;
@@ -310,6 +316,31 @@ export function teamSlotAddInstruction(p: TeamSlotPayment & {
 } & Ctx): Instruction {
     return ix("team_slot_add", slotPay(p), (w) => w.pubkey(p.key).u8(p.kind).u64(p.amount).bool(p.payNow), p);
 }
+export function teamSlotAddDealInstruction(p: {
+    creator: string;
+    launch: string;
+    teamSlot: string;
+    config: string;
+    key: string;
+    kind: number;
+    amount: bigint;
+    dealFeeBps: number;
+    rest?: AccountMeta[];
+} & Ctx): Instruction {
+    if (!Number.isInteger(p.dealFeeBps) || p.dealFeeBps < 0 || p.dealFeeBps > 65535)
+        throw new RangeError("team_slot_add_deal: deal_fee_bps is a u16");
+    const i = ix("team_slot_add_deal", [RS(p.creator), W(p.launch), W(p.teamSlot), R(p.config)], (w) => w.pubkey(p.key).u8(p.kind).u64(p.amount).u16(p.dealFeeBps), p);
+    return withRest(i, p.rest ?? []);
+}
+export function setDealFeeCapInstruction(p: {
+    authority: string;
+    config: string;
+    capBps: number;
+} & Ctx): Instruction {
+    if (!Number.isInteger(p.capBps) || p.capBps < 0 || p.capBps > 5000)
+        throw new RangeError("set_deal_fee_cap: cap_bps in 0..=5000");
+    return ix("set_deal_fee_cap", [RS(p.authority), W(p.config)], (w) => w.u16(p.capBps), p);
+}
 export function bindHandleInstruction(p: {
     referralAuthority: string;
     config: string;
@@ -354,6 +385,27 @@ export function openTraderLinkInstruction(p: {
     ];
 } & Ctx): Instruction {
     return ix("open_trader_link", [WS(p.payer), RS(p.referralAuthority), R(p.config), W(p.traderLink ?? traderLinkPda(p.trader, p.programId)[0]), R(SYSTEM_PROGRAM_ID), RS(p.trader)], (w) => w.pubkey(p.trader).pubkey(p.tiers[0]).pubkey(p.tiers[1]).pubkey(p.tiers[2]), p);
+}
+export function setOgUserInstruction(p: {
+    payer: string;
+    referralAuthority: string;
+    config?: string;
+    referrer: string;
+} & Ctx): Instruction {
+    return ix("set_og_user", [WS(p.payer), RS(p.referralAuthority), R(p.config ?? configPda(p.programId)[0]), W(ogUserPda(p.referrer, p.programId)[0]), W(ogCountPda(p.programId)[0]), R(SYSTEM_PROGRAM_ID)], (w) => w.pubkey(p.referrer), p);
+}
+export function revokeOgUserInstruction(p: {
+    authority: string;
+    config?: string;
+    referrer: string;
+} & Ctx): Instruction {
+    return ix("revoke_og_user", [RS(p.authority), R(p.config ?? configPda(p.programId)[0]), W(ogUserPda(p.referrer, p.programId)[0]), W(ogCountPda(p.programId)[0])], (w) => w.pubkey(p.referrer), p);
+}
+export function syncOgInstruction(p: {
+    referrer: string;
+    records: readonly string[];
+} & Ctx): Instruction {
+    return withRest(ix("sync_og", [R(ogUserPda(p.referrer, p.programId)[0])], (w) => w.pubkey(p.referrer), p), p.records.map((r) => W(r)));
 }
 export function openRefOwedInstruction(p: {
     payer: string;

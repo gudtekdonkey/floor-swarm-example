@@ -7,11 +7,11 @@ import { decodeTeamSlot } from "../solana/floor/accounts.ts";
 import { CLAIM_CREATOR, CLAIM_CREATOR_REF, CLAIM_SHARE_BOUGHT, CLAIM_TEAM_BUY, CLAIM_TEAM_SLOT, CLAIM_TRADER_REF } from "../solana/floor/instructions.ts";
 import { FLOOR_AMM_PROGRAM_ID, configPda, refOwedPda, refOwedVault } from "../solana/floor/program.ts";
 import { TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID, WSOL_MINT, associatedTokenAddress } from "../solana/pda.ts";
-import { CREATOR_BUY_LOCK_SECS, MAX_MEMBERS, splitTeamBuyV2 } from "../math/v2/team.ts";
+import { CREATOR_BUY_LOCK_SECS, MAX_MEMBERS, seatNet, splitTeamBuyV2 } from "../math/v2/team.ts";
 import { holderSync, holderTake } from "../math/v2/holders.ts";
 import { FloorMathError } from "../math/index.ts";
-import { decodeHolderBook, decodeHolderPosition, decodeLaunchV2 } from "./layouts.ts";
-import { CLAIM_HOLDER, claimInstructionV2 } from "./solana.ts";
+import { decodeAccountV2, decodeHolderBook, decodeHolderPosition, decodeLaunchV2 } from "./layouts.ts";
+import { CLAIM_HOLDER, claimInstructionV2, seatAgencyPda } from "./solana.ts";
 import type { ClaimLaunchV2, Ctx } from "./solana.ts";
 export const MAX_TX_ACCOUNT_LOCKS_V2 = 64;
 export const CLAIM_COMPUTE_UNIT_LIMIT_V2 = 1400000;
@@ -55,6 +55,37 @@ export interface LaunchOwedV2 {
     tokenVault: string;
     teamSlot: string | null;
     owed: OwedV2;
+    seatAgency?: {
+        index: number;
+        agency: string;
+    };
+    seatAgencyMissing?: string;
+}
+export function seatAgencyOf(p: {
+    wallet: string;
+    launch: string;
+    teamSlotData: Uint8Array;
+    seatAgencyData?: Uint8Array | null;
+} & Ctx): {
+    index: number;
+    address: string;
+    agency: string | null;
+} | null {
+    const t = decodeTeamSlot(p.teamSlotData);
+    if (t.launch !== p.launch)
+        throw new RangeError("this TeamSlot is not the launch's");
+    const k = addressBytes(p.wallet);
+    const mine = (m: any): boolean => m.state === MEMBER_IN && m.kind === KIND_WALLET && (m.key as Uint8Array).every((x, j) => x === k[j]);
+    if (!(t.members as any[]).some((m) => mine(m) && m.agencyBps > 0))
+        return null;
+    const index = (t.members as any[]).findIndex(mine);
+    const address = seatAgencyPda(p.launch, index, p.programId ?? FLOOR_AMM_PROGRAM_ID)[0];
+    if (!p.seatAgencyData)
+        return { index, address, agency: null };
+    const a = decodeAccountV2("SeatAgency", p.seatAgencyData);
+    if (a.launch !== p.launch || a.index !== index)
+        throw new RangeError(`this SeatAgency is not seat ${index}'s of the launch (${address})`);
+    return { index, address, agency: a.agency as string };
 }
 export const claimBitsV2 = (o: OwedV2): number => (o.creator > 0n ? CLAIM_CREATOR : 0) | (o.creatorRef > 0n ? CLAIM_CREATOR_REF : 0) | (o.teamSlot > 0n ? CLAIM_TEAM_SLOT : 0) |
     (o.teamBuy > 0n ? CLAIM_TEAM_BUY : 0) | (o.shareBought > 0n ? CLAIM_SHARE_BOUGHT : 0) | (o.holder > 0n ? CLAIM_HOLDER : 0);
@@ -69,6 +100,8 @@ export function launchOwedV2(p: {
     } | null;
     now: bigint;
     holderOwed?: bigint;
+    seatAgency?: Uint8Array | null;
+    programId?: string;
 }): LaunchOwedV2 {
     const a = decodeLaunchV2(p.launchData);
     const owed: OwedV2 = { creator: 0n, creatorRef: 0n, teamSlot: 0n, teamBuy: 0n, shareBought: 0n, holder: p.holderOwed ?? 0n };
@@ -88,7 +121,8 @@ export function launchOwedV2(p: {
         const k = addressBytes(p.wallet);
         const i = (t.members as any[]).findIndex((m) => m.state === MEMBER_IN && m.kind === KIND_WALLET && (m.key as Uint8Array).every((x, j) => x === k[j]));
         if (i >= 0) {
-            owed.teamSlot = a.slotOwed[i];
+            const m = (t.members as any[])[i];
+            owed.teamSlot = seatNet(a.slotOwed[i], m.dealFeeBps ?? 0, m.agencyBps ?? 0);
             places[i] = true;
         }
     }
@@ -112,6 +146,7 @@ export function launchOwedV2(p: {
             owed.teamBuy += buy[i];
         owed.shareBought += a.slotBoughtOwed[i];
     }
+    const sa = p.teamSlot ? seatAgencyOf({ wallet: p.wallet, launch: p.launch, teamSlotData: p.teamSlot.data, seatAgencyData: p.seatAgency, programId: p.programId }) : null;
     return {
         launch: p.launch,
         quoteMint: a.quoteMint,
@@ -121,6 +156,7 @@ export function launchOwedV2(p: {
         tokenVault: a.tokenVault,
         teamSlot: p.teamSlot?.address ?? null,
         owed,
+        ...(sa ? (sa.agency ? { seatAgency: { index: sa.index, agency: sa.agency } } : { seatAgencyMissing: sa.address }) : {}),
     };
 }
 export interface ClaimTxV2 {
@@ -210,6 +246,11 @@ export function planClaimAllV2(p: {
         const build = (ls: LaunchOwedV2[], refs: bigint): ClaimTxV2 => {
             const types = ls.reduce((a, l) => a | claimBitsV2(l.owed), 0) | (refs > 0n ? CLAIM_TRADER_REF : 0);
             const tok = (types & (CLAIM_TEAM_BUY | CLAIM_SHARE_BOUGHT)) !== 0;
+            if ((types & CLAIM_TEAM_SLOT) !== 0) {
+                const miss = ls.find((l) => l.seatAgencyMissing);
+                if (miss)
+                    throw new RangeError(`launch ${miss.launch}: the wallet's seat carries an agency: read its SeatAgency ${miss.seatAgencyMissing} into launchOwedV2`);
+            }
             const ro = refOwedPda(p.wallet, quoteMint, pid)[0];
             const claim = claimInstructionV2({
                 sender,
@@ -226,6 +267,7 @@ export function planClaimAllV2(p: {
                     quoteVault: l.quoteVault,
                     teamSlot: l.teamSlot,
                     baseMint: l.baseMint,
+                    ...(l.seatAgency ? { seatAgency: l.seatAgency } : {}),
                     ...(tok ? { teamBuy: { baseMint: l.baseMint, tokenVault: l.tokenVault, walletBase: associatedTokenAddress(p.wallet, l.baseMint, TOKEN_2022_PROGRAM_ID) } } : {}),
                 })),
                 unwrap,

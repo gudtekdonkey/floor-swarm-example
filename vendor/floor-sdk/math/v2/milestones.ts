@@ -34,7 +34,7 @@ export function teamSplit(amount: bigint, levelsPresent: readonly [
     boolean
 ]): TeamSplit {
     const tenth = amount / 10n;
-    const w = [90n, 9n, 1n];
+    const w = [80n, 14n, 6n];
     const referrers: [
         bigint,
         bigint,

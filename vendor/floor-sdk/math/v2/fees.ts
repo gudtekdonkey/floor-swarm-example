@@ -98,12 +98,29 @@ export const TRADER_REF_BPS: readonly [
     number,
     number,
     number
-] = [3000, 2000, 1000];
+] = [2400, 420, 180];
 export const CREATOR_REF_BPS: readonly [
     number,
     number,
     number
-] = [900, 90, 10];
+] = [800, 140, 60];
+export const TRADER_REF_OG_BPS: readonly [
+    number,
+    number,
+    number
+] = [4000, 700, 300];
+export const CREATOR_REF_OG_BPS: readonly [
+    number,
+    number,
+    number
+] = [2400, 420, 180];
+export const OG_WINDOW_SECS = 15811200n;
+export const OG_MAX = 100;
+const OG_U64_MAX = (1n << 64n) - 1n;
+export const ogUntil = (from: bigint): bigint => (from === 0n ? 0n : from + OG_WINDOW_SECS > OG_U64_MAX ? OG_U64_MAX : from + OG_WINDOW_SECS);
+export const ogLive = (until: bigint, now: bigint): boolean => now < until;
+export const ogLaunch = (from: bigint, until: bigint, createdAt: bigint, now: bigint): boolean => from !== 0n && from <= createdAt && createdAt < until && now < until;
+export const tierBps = (bps: readonly number[], ogBps: readonly number[], og: readonly boolean[]): number[] => [0, 1, 2].map((i) => (og[i] ? ogBps[i]! : bps[i]!));
 export function slices(fee: bigint, present: readonly boolean[], bps: readonly number[]): [
     bigint[],
     bigint
@@ -121,11 +138,20 @@ export function slices(fee: bigint, present: readonly boolean[], bps: readonly n
     }
     return [out, left];
 }
+const NO_OG: readonly boolean[] = [false, false, false];
+export const platformLegsOg = (platform: bigint, traderPresent: readonly boolean[], og: readonly boolean[]): [
+    bigint[],
+    bigint
+] => slices(platform, traderPresent, tierBps(TRADER_REF_BPS, TRADER_REF_OG_BPS, og));
+export const creatorLegsOg = (creator: bigint, creatorPresent: readonly boolean[], og: readonly boolean[]): [
+    bigint[],
+    bigint
+] => slices(creator, creatorPresent, tierBps(CREATOR_REF_BPS, CREATOR_REF_OG_BPS, og));
 export const platformLegs = (platform: bigint, traderPresent: readonly boolean[]): [
     bigint[],
     bigint
-] => slices(platform, traderPresent, TRADER_REF_BPS);
+] => platformLegsOg(platform, traderPresent, NO_OG);
 export const creatorLegs = (creator: bigint, creatorPresent: readonly boolean[]): [
     bigint[],
     bigint
-] => slices(creator, creatorPresent, CREATOR_REF_BPS);
+] => creatorLegsOg(creator, creatorPresent, NO_OG);

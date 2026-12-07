@@ -14,14 +14,17 @@ export const SLOT_MEMBER: Layout = [
     ["requested", "u64"],
     ["earned", "u64"],
     ["withdrawn", "u64"],
-    ["reserved", "bytes:8"],
+    ["deal_fee_bps", "u16"],
+    ["agency_bps", "u16"],
+    ["reserved", "bytes:4"],
 ];
 export const CONFIG: Layout = [
     ["version", "u8"],
     ["bump", "u8"],
     ["create_paused", "u8"],
     ["next_preset_id", "u8"],
-    ["pad0", "bytes:4"],
+    ["deal_fee_cap_bps", "u16"],
+    ["pad0", "bytes:2"],
     ["authority", "pubkey"],
     ["pending_authority", "pubkey"],
     ["timelock", "pubkey"],
@@ -78,13 +81,29 @@ export const TRADER_REF: Layout = [
     ["escrow_bump", "u8"],
     ["revoked", "u8"],
     ["pad0", "bytes:5"],
-    ["reserved", "bytes:24"],
+    ["og_until", "u64[3]"],
 ];
 export const TRADER_LINK: Layout = [
     ["wallet", "pubkey"],
     ["tiers", "pubkey[3]"],
     ["bump", "u8"],
-    ["reserved", "bytes:24"],
+    ["og_until", "bytes:24"],
+];
+export const OG_USER: Layout = [
+    ["referrer", "pubkey"],
+    ["from", "i64"],
+    ["until", "i64"],
+    ["bump", "u8"],
+    ["revoked", "u8"],
+    ["pad0", "bytes:6"],
+    ["reserved", "bytes:32"],
+];
+export const OG_COUNT: Layout = [
+    ["count", "u16"],
+    ["bump", "u8"],
+    ["pad0", "bytes:5"],
+    ["total", "u64"],
+    ["reserved", "bytes:16"],
 ];
 export const REF_OWED: Layout = [
     ["referrer", "pubkey"],
@@ -179,7 +198,7 @@ export const GENESIS_ALLOC_REFUNDED = 2;
 export const GENESIS_ALLOC_CLAIMED = 4;
 export const GENESIS_ALLOC_WAGMI_CLAIMED = 8;
 const NESTED: Record<string, Layout> = { SlotMember: SLOT_MEMBER };
-export const LAYOUTS = { Config: CONFIG, QuoteEntry: QUOTE_ENTRY, TeamSlot: TEAM_SLOT, SlotMember: SLOT_MEMBER, TraderRef: TRADER_REF, TraderLink: TRADER_LINK, RefOwed: REF_OWED, GenesisRaise: GENESIS_RAISE, GenesisAllocation: GENESIS_ALLOCATION } as const;
+export const LAYOUTS = { Config: CONFIG, QuoteEntry: QUOTE_ENTRY, TeamSlot: TEAM_SLOT, SlotMember: SLOT_MEMBER, TraderRef: TRADER_REF, TraderLink: TRADER_LINK, RefOwed: REF_OWED, OgUser: OG_USER, OgCount: OG_COUNT, GenesisRaise: GENESIS_RAISE, GenesisAllocation: GENESIS_ALLOCATION } as const;
 function scalarSize(t: string): number {
     switch (t) {
         case "u8":
@@ -343,6 +362,16 @@ export const decodeTeamSlot = (d: Uint8Array) => decodeAccount("TeamSlot", d);
 export const decodeTraderRef = (d: Uint8Array) => decodeAccount("TraderRef", d);
 export const decodeTraderLink = (d: Uint8Array) => decodeAccount("TraderLink", d);
 export const decodeRefOwed = (d: Uint8Array) => decodeAccount("RefOwed", d);
+export const decodeOgUser = (d: Uint8Array) => decodeAccount("OgUser", d);
+export const decodeOgCount = (d: Uint8Array) => decodeAccount("OgCount", d);
+export function traderLinkOgUntil(ogUntil: Uint8Array): [
+    bigint,
+    bigint,
+    bigint
+] {
+    const v = new DataView(ogUntil.buffer, ogUntil.byteOffset, ogUntil.byteLength);
+    return [v.getBigUint64(0, true), v.getBigUint64(8, true), v.getBigUint64(16, true)];
+}
 export const decodeGenesisRaise = (d: Uint8Array) => decodeAccount("GenesisRaise", d);
 export const decodeGenesisAllocation = (d: Uint8Array) => decodeAccount("GenesisAllocation", d);
 export function accountKind(data: Uint8Array): keyof typeof LAYOUTS | null {
